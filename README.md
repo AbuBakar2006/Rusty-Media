@@ -13,4 +13,6 @@ Needs Rust (stable) and libmpv.
 - **Linux:** `sudo apt install libmpv-dev`, then `cargo run -- path/to/video.mp4`
 - **Windows:** download `mpv-dev-x86_64-*.7z` from [shinchiro/mpv-winbuild-cmake](https://github.com/shinchiro/mpv-winbuild-cmake/releases), extract it, copy `libmpv.dll.a` to `mpv.lib`, set `MPV_LIB_DIR` to that folder and put `libmpv-2.dll` next to the exe (or on `PATH`).
 
-Controls: Space plays/pauses, Left/Right arrows seek 5 seconds.
+Controls: Space plays/pauses, M mutes, Left/Right arrows seek 5 seconds.
+
+The look follows caelestia-shell's Material 3 Expressive design: its default colour scheme, rounding scale and animation curves live in `ui/theme.slint`. It uses the Google Sans Flex font when installed and falls back to the system font otherwise.
