@@ -109,7 +109,7 @@ impl VideoRenderer {
                         tex.0,
                         (width, height).into(),
                     )
-                    .origin(slint::BorrowedOpenGLTextureOrigin::BottomLeft)
+                    .origin(slint::BorrowedOpenGLTextureOrigin::TopLeft)
                     .build(),
                 );
             }
