@@ -22,6 +22,7 @@ jobs:
         run: |
           version=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
           [ "v$version" = "$GITHUB_REF_NAME" ] || { echo "Tag $GITHUB_REF_NAME does not match Cargo.toml version $version"; exit 1; }
+      - uses: ./.github/actions/setup-mpv
       - run: cargo test --locked
       - run: cargo build --release --locked
       - name: Package
@@ -29,7 +30,7 @@ jobs:
         run: |
           $dir = "rusty-media-$env:GITHUB_REF_NAME-windows-x64"
           New-Item -ItemType Directory $dir | Out-Null
-          Copy-Item target/release/rusty-media.exe, README.md $dir
+          Copy-Item target/release/rusty-media.exe, mpv/libmpv-2.dll, README.md $dir
           Compress-Archive $dir "$dir.zip"
       - uses: softprops/action-gh-release@v2
         with:

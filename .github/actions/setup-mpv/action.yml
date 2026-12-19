@@ -1,0 +1,21 @@
+name: Set up libmpv
+description: Installs libmpv for building (Linux apt, Windows shinchiro dev build)
+runs:
+  using: composite
+  steps:
+    - name: Install libmpv and UI libraries (Linux)
+      if: runner.os == 'Linux'
+      shell: bash
+      run: sudo apt-get update && sudo apt-get install -y libmpv-dev libfontconfig-dev libxkbcommon-dev
+    - name: Download libmpv dev build (Windows)
+      if: runner.os == 'Windows'
+      shell: pwsh
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        gh release download --repo shinchiro/mpv-winbuild-cmake --pattern "mpv-dev-x86_64-2*.7z" --dir mpv-dl
+        7z x (Get-ChildItem mpv-dl/*.7z).FullName -ompv | Out-Null
+        # MSVC links against the MinGW import library once it has a .lib name.
+        Copy-Item mpv/libmpv.dll.a mpv/mpv.lib
+        "MPV_LIB_DIR=$PWD\mpv" >> $env:GITHUB_ENV
+        "$PWD\mpv" >> $env:GITHUB_PATH
