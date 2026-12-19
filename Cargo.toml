@@ -1,0 +1,20 @@
+[package]
+name = "rusty-media"
+version = "0.1.0"
+edition = "2021"
+description = "A fast media player for Windows and Android"
+repository = "https://github.com/AbuBakar2006/Rusty-Media"
+
+[dependencies]
+glow = "0.18"
+libmpv2 = "7"
+rfd = "0.18"
+slint = "1.19"
+
+[build-dependencies]
+slint-build = "1.19"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true

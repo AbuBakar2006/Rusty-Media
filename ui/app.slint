@@ -1,0 +1,95 @@
+import { Button, Slider } from "std-widgets.slint";
+
+export component AppWindow inherits Window {
+    title: "Rusty Media";
+    preferred-width: 960px;
+    preferred-height: 540px;
+    background: #1a1110;
+
+    // Video frame rendered by libmpv into an OpenGL texture.
+    in property <image> frame;
+    in property <string> media-title: "Open a video or music file";
+    in property <bool> paused: true;
+    in property <float> position;
+    in property <float> duration;
+    in property <string> position-text: "0:00";
+    in property <string> duration-text: "0:00";
+    in-out property <float> volume: 100;
+
+    callback open-file();
+    callback toggle-pause();
+    callback seek(float);
+    callback volume-changed(float);
+
+    forward-focus: keys;
+    keys := FocusScope {
+        key-pressed(event) => {
+            if (event.text == " ") { root.toggle-pause(); return accept; }
+            if (event.text == Key.RightArrow) { root.seek(root.position + 5); return accept; }
+            if (event.text == Key.LeftArrow) { root.seek(max(0, root.position - 5)); return accept; }
+            reject
+        }
+    }
+
+    Image {
+        width: parent.width;
+        height: parent.height;
+        source: root.frame;
+        image-fit: fill;
+    }
+
+    if root.duration == 0: Text {
+        text: root.media-title;
+        color: #f1dfdb;
+        font-size: 20px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    Rectangle {
+        y: parent.height - self.height;
+        height: 72px;
+        background: #271d1bdd;
+
+        VerticalLayout {
+            padding-left: 16px;
+            padding-right: 16px;
+            padding-top: 4px;
+            padding-bottom: 8px;
+            spacing: 4px;
+
+            HorizontalLayout {
+                spacing: 12px;
+                Text { text: root.position-text; color: #f1dfdb; vertical-alignment: center; }
+                Slider {
+                    minimum: 0;
+                    maximum: max(root.duration, 1);
+                    value: root.position;
+                    released(v) => { root.seek(v); }
+                }
+                Text { text: root.duration-text; color: #f1dfdb; vertical-alignment: center; }
+            }
+
+            HorizontalLayout {
+                spacing: 12px;
+                Button { text: "Open"; clicked => { root.open-file(); } }
+                Button { text: root.paused ? "Play" : "Pause"; clicked => { root.toggle-pause(); } }
+                Text {
+                    text: root.duration > 0 ? root.media-title : "";
+                    color: #f1dfdb;
+                    vertical-alignment: center;
+                    overflow: elide;
+                    horizontal-stretch: 1;
+                }
+                Text { text: "Volume"; color: #f1dfdb; vertical-alignment: center; }
+                Slider {
+                    width: 120px;
+                    minimum: 0;
+                    maximum: 100;
+                    value <=> root.volume;
+                    changed(v) => { root.volume-changed(v); }
+                }
+            }
+        }
+    }
+}

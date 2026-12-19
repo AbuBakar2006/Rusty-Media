@@ -1,0 +1,38 @@
+name: Release
+
+# Push a tag like v0.1.0 to publish a GitHub release with the Windows build.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Check tag matches Cargo.toml version
+        shell: bash
+        run: |
+          version=$(grep -m1 '^version' Cargo.toml | cut -d'"' -f2)
+          [ "v$version" = "$GITHUB_REF_NAME" ] || { echo "Tag $GITHUB_REF_NAME does not match Cargo.toml version $version"; exit 1; }
+      - uses: ./.github/actions/setup-mpv
+      - run: cargo test --locked
+      - run: cargo build --release --locked
+      - name: Package
+        shell: pwsh
+        run: |
+          $dir = "rusty-media-$env:GITHUB_REF_NAME-windows-x64"
+          New-Item -ItemType Directory $dir | Out-Null
+          Copy-Item target/release/rusty-media.exe, mpv/libmpv-2.dll, README.md $dir
+          Compress-Archive $dir "$dir.zip"
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: rusty-media-*-windows-x64.zip
+          generate_release_notes: true
