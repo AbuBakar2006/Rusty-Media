@@ -1,0 +1,16 @@
+export component AppWindow inherits Window {
+    title: "Rusty Media";
+    preferred-width: 960px;
+    preferred-height: 540px;
+    background: #1a1110;
+
+    in property <string> status: "No media loaded";
+
+    Text {
+        text: root.status;
+        color: #f1dfdb;
+        font-size: 18px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
