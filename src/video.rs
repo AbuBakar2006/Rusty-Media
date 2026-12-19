@@ -133,6 +133,8 @@ impl VideoRenderer {
             );
             let [x, y, w, h] = prev_viewport;
             gl.viewport(x, y, w, h);
+            // mpv leaves scissoring on, which would clip Slint's background clear.
+            gl.disable(glow::SCISSOR_TEST);
         }
         new_image
     }

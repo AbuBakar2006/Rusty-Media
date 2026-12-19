@@ -82,6 +82,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     app.on_toggle_pause(move || {
         let _ = mpv.command("cycle", &["pause"]);
     });
+    app.on_toggle_mute(move || {
+        let _ = mpv.command("cycle", &["mute"]);
+    });
     app.on_seek(move |secs| {
         let _ = mpv.command("seek", &[&secs.to_string(), "absolute"]);
     });
@@ -101,6 +104,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         app.set_position_text(format_time(pos as u64).into());
         app.set_duration_text(format_time(dur as u64).into());
         app.set_paused(mpv.get_property("pause").unwrap_or(true));
+        app.set_muted(mpv.get_property("mute").unwrap_or(false));
         if let Ok(title) = mpv.get_property::<String>("media-title") {
             app.set_media_title(title.into());
         }

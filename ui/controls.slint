@@ -1,0 +1,140 @@
+import { Palette, Tokens, Easing } from "theme.slint";
+
+export enum ButtonKind { filled, tonal, text }
+
+// Round icon button; squares its corners while pressed like caelestia's expressive buttons.
+export component IconButton inherits Rectangle {
+    in property <string> icon;
+    in property <ButtonKind> kind: ButtonKind.text;
+    in property <length> size: 40px;
+    in property <string> tooltip;
+    callback clicked();
+
+    property <color> on-colour: kind == ButtonKind.filled ? Palette.on-primary
+        : kind == ButtonKind.tonal ? Palette.on-secondary-container : Palette.on-surface-variant;
+
+    width: size;
+    height: size;
+    border-radius: touch.pressed ? Tokens.medium : self.height / 2;
+    background: kind == ButtonKind.filled ? Palette.primary
+        : kind == ButtonKind.tonal ? Palette.secondary-container : transparent;
+    accessible-role: button;
+    accessible-label: tooltip;
+    accessible-action-default => { clicked(); }
+
+    animate border-radius { duration: Tokens.fast-spatial; easing: Easing.fast-spatial; }
+
+    // State layer
+    Rectangle {
+        border-radius: parent.border-radius;
+        background: root.on-colour.with-alpha(touch.pressed ? 0.12 : touch.has-hover ? 0.08 : 0);
+        animate background { duration: Tokens.default-effects; easing: Easing.default-effects; }
+    }
+
+    Path {
+        width: root.size * 0.55;
+        height: self.width;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        commands: root.icon;
+        fill: root.on-colour;
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+// Material 3 Expressive slider: filled track, thin handle bar, gap, remaining track, end dot.
+export component M3Slider inherits Rectangle {
+    in property <float> minimum: 0;
+    in property <float> maximum: 100;
+    in property <float> value;
+    in property <length> track-height: 12px;
+    in property <string> label;
+    callback released(float);
+    callback changed(float);
+
+    // While dragging show the drag position, not the (lagging) external value.
+    property <float> drag-value;
+    property <float> shown: touch.pressed ? drag-value : value;
+    property <float> range: max(maximum - minimum, 0.0001);
+    property <float> ratio: clamp((shown - minimum) / range, 0, 1);
+    property <length> handle-w: 4px;
+    property <length> gap: Tokens.extra-small;
+    property <length> usable: self.width - handle-w - gap * 2;
+    property <length> filled-w: usable * ratio;
+
+    height: max(track-height * 3, 24px);
+    accessible-role: slider;
+    accessible-label: label;
+    accessible-value: round(shown);
+    accessible-value-minimum: minimum;
+    accessible-value-maximum: maximum;
+
+    // Filled part
+    Rectangle {
+        x: 0;
+        width: root.filled-w;
+        height: root.track-height;
+        border-radius: Tokens.medium;
+        border-top-right-radius: 2px;
+        border-bottom-right-radius: 2px;
+        background: Palette.primary;
+        visible: root.filled-w > 1px;
+    }
+
+    // Handle bar
+    Rectangle {
+        x: root.filled-w + root.gap;
+        width: root.handle-w;
+        height: root.track-height * (touch.pressed ? 3.5 : 3);
+        border-radius: 2px;
+        background: Palette.primary;
+        animate height { duration: Tokens.fast-spatial; easing: Easing.fast-spatial; }
+    }
+
+    // Remaining part
+    remaining := Rectangle {
+        x: root.filled-w + root.handle-w + root.gap * 2;
+        width: max(root.width - self.x, 0);
+        height: root.track-height;
+        border-radius: Tokens.medium;
+        border-top-left-radius: 2px;
+        border-bottom-left-radius: 2px;
+        background: Palette.secondary-container;
+        visible: self.width > 1px;
+    }
+
+    // End dot
+    Rectangle {
+        x: root.width - 4px - self.width;
+        width: 4px;
+        height: 4px;
+        border-radius: 2px;
+        background: Palette.primary;
+        visible: remaining.width > 12px;
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        function value-at(px: length) -> float {
+            root.minimum + clamp((px - root.handle-w / 2 - root.gap) / root.usable, 0, 1) * root.range
+        }
+        pointer-event(e) => {
+            if (e.kind == PointerEventKind.down) {
+                root.drag-value = value-at(self.mouse-x);
+                root.changed(root.drag-value);
+            } else if (e.kind == PointerEventKind.up) {
+                root.released(root.drag-value);
+            }
+        }
+        moved => {
+            if (self.pressed) {
+                root.drag-value = value-at(self.mouse-x);
+                root.changed(root.drag-value);
+            }
+        }
+    }
+}
