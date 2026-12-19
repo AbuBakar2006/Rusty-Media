@@ -1,0 +1,16 @@
+# Build output
+/target/
+
+# Secrets and local tooling: never commit
+.env
+.env.*
+!.env.example
+.claude/
+CLAUDE.local.md
+
+# Editors / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
