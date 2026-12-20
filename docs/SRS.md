@@ -116,7 +116,8 @@ Priority: **M** must have for the release, **S** should have, **C** could have.
 
 | ID | Requirement | Pri |
 |---|---|---|
-| PB-1 | Open a file via dialog, drag-and-drop onto the window, command-line argument, or Windows "Open with". | M |
+| PB-1 | Double-clicking a media file in File Explorer opens the app straight into playback of that file, like VLC. Files can also be opened from the in-app Open button, drag-and-drop onto the window, a command-line argument, or "Open with". | M |
+| PB-17 | No start screen. Launched without a file, the app opens on the empty player with the control panel showing an Open button; launched with a file, it shows the playing video (or music view) as its first frame. | M |
 | PB-2 | Play every format libmpv supports; at minimum MP4, MKV, WebM, AVI, MOV, MP3, FLAC, OGG/Opus, M4A/AAC, WAV. | M |
 | PB-3 | Play, pause, stop, seek by drag or click, seek ±5 s (keys) and ±10 s (buttons). | M |
 | PB-4 | Volume 0–100 % and mute, from the slider, Up/Down arrow keys (5 % steps) and the mouse wheel over the video; volume persists between runs. | M |
@@ -171,9 +172,9 @@ Priority: **M** must have for the release, **S** should have, **C** could have.
 | ID | Requirement | Pri |
 |---|---|---|
 | WN-1 | Installer (per-user, no admin needed) that adds a Start menu entry and an uninstaller. A portable zip remains available. | M |
-| WN-2 | Optional file associations for supported formats. | M |
+| WN-2 | The installer registers Rusty Media for the supported video and audio formats (checked by default, can be unticked) so a double-click opens them in the app (PB-1); the app also appears in "Open with". Windows 10/11 may still ask the user to confirm the default app the first time. | M |
 | WN-3 | Media keys and the Windows media overlay (SMTC) show title and artwork and control playback. | M |
-| WN-4 | Single instance: opening a file while the app runs sends it to the running window. | S |
+| WN-4 | Single instance: double-clicking another file while the app runs plays it in the running window instead of opening a second one. | M |
 | WN-5 | Taskbar thumbnail buttons (previous, play/pause, next). | C |
 | WN-6 | Signed executable and installer. **[OPEN]** needs a code-signing certificate. | C |
 

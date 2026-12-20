@@ -20,7 +20,7 @@
 ```mermaid
 flowchart TB
     subgraph UI["Slint UI (ui/*.slint)"]
-        Screens["Screens: Start, Player, Library, Playlists, Settings"]
+        Screens["Screens: Player, Library, Playlists, Settings"]
         Controls["controls.slint + theme.slint tokens"]
     end
     subgraph Core["Rust core (src/)"]
@@ -59,7 +59,7 @@ v0.2.0 is two files of Rust (`main.rs`, `video.rs`) and three Slint files. The r
 |---|---|
 | `Mpv` leaked as `&'static` in `main` | Same ownership model, wrapped in `player::Player` that exposes typed methods (`load`, `seek`, `set_volume`, `tracks`, ...). |
 | 250 ms timer polling five properties | mpv property observers (`observe_property` on `time-pos`, `duration`, `pause`, `mute`, `volume`, `track-list`, `media-title`, `eof-reached`) drained by an event thread, forwarded to the UI thread. Removes the `shortcut:` comment in `main.rs`. |
-| One `AppWindow` with start screen and control panel | `AppWindow` hosts a navigation rail and swaps screens (section 5). Player panel becomes its own component. |
+| One `AppWindow` with start screen and control panel (start screen is dropped, SRS PB-17) | `AppWindow` hosts a navigation rail and swaps screens (section 5). Player panel becomes its own component. |
 | `loadfile` and the 250 ms property reads called synchronously on the UI thread | All mpv commands go through a player thread or `command_async`; the UI thread only calls `mpv_render_*`. This is the fix for the freeze in section 3.1. |
 | Errors printed to stderr | Errors reach the UI as a snackbar (PB-12) and are logged to a file. |
 | `image-fit: fill` on the video image | Unchanged: mpv already letterboxes inside the texture it renders at window size. |
@@ -154,7 +154,7 @@ v0.2.0 floats the control panel 16 px above the bottom edge with a shadow (see "
 
 ```mermaid
 flowchart LR
-    Start --> Player
+    Explorer["Double-click in Explorer"] --> Player
     Library --> Player
     Playlists --> Player
     Player -- back / Esc --> Library
@@ -163,7 +163,7 @@ flowchart LR
 ```
 
 - **Navigation rail** (Windows, left edge) with Library, Playlists, Settings and a now-playing button. Collapses to a bottom bar on Android.
-- **Start screen**: unchanged for a first run with no library folders; offers "Open file" and "Add music folder".
+- **No start screen (PB-17)**: the app always opens on the player. With a file argument (double-click, Open with, command line) the file is loaded the moment the video output is ready (as v0.2.0 already does for command-line files), so the first frame is the media. Without one, the player shows the dark background with the docked control panel and its Open button; the library is one click away on the rail.
 - **Library**: tabs for Songs, Albums, Artists; album grid with cover thumbnails; search field at top. Lists use Slint `ListView` with virtualised models so 20,000 rows stay smooth.
 - **Player (video)**: the control panel, plus subtitle and audio track menus, speed, aspect ratio, fullscreen, cinema mode, queue and settings buttons. Panel and cursor hide after 3 s idle (PB-6) by sliding down into the window edge.
 - **Seek overlay (PB-14)**: a pill in the centre third of the video, on the side of the jump ("+10 s" on the right, "−10 s" on the left), surface-container-high at 90 % opacity. Repeated presses within 1 s add to the shown total; it fades with the default-effects curve. The same pill shows volume and aspect ratio changes.
