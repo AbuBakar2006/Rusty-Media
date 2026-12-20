@@ -16,3 +16,7 @@ Needs Rust (stable) and libmpv.
 Controls: Space plays/pauses, M mutes, Left/Right arrows seek 5 seconds.
 
 The look follows caelestia-shell's Material 3 Expressive design: its default colour scheme, rounding scale and animation curves live in `ui/theme.slint`. It uses the Google Sans Flex font when installed and falls back to the system font otherwise.
+
+## Licence
+
+GPL-3.0-or-later. See [LICENSE](LICENSE).

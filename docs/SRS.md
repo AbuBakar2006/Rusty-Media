@@ -99,7 +99,7 @@ Both expect the app to open instantly and stay out of the way.
 ### 2.5 Constraints
 
 - Written in Rust (stable toolchain). UI in Slint. Playback through libmpv only.
-- Open source; every bundled dependency must have a licence compatible with distribution. libmpv builds are GPL or LGPL depending on configuration; the project licence must match the chosen build. **[OPEN] Choose the project licence.**
+- Open source; every bundled dependency must have a licence compatible with distribution. libmpv builds are GPL or LGPL depending on configuration; the project is licensed GPL-3.0-or-later (decided 2026-12-20), which allows the GPL libmpv build already shipped.
 - Visual design follows the caelestia tokens in `ui/theme.slint`; new UI must use those tokens, not hard-coded values.
 - CI must stay green (fmt, clippy with warnings as errors, tests) on Linux and Windows.
 
@@ -232,6 +232,5 @@ A release is accepted when every **M** requirement for that release has a passin
 ## 7. Open points
 
 1. Confirm v1 scope and priorities in section 3, especially anything to add or cut.
-2. Project licence, which also decides the libmpv build (GPL or LGPL).
-3. Android minimum version and ABIs.
-4. Code signing for Windows.
+2. Android minimum version and ABIs.
+3. Code signing for Windows.

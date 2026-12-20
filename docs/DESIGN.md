@@ -220,7 +220,7 @@ The UI thread has its own read connection to SQLite; WAL mode lets the worker wr
 |---|---|
 | libmpv OpenGL render API on Android GLES behaves differently | Spike it first in the Android phase; fallback in 4.2. |
 | Slint `ListView` performance with very large models | Virtualised models with fixed row height; paging from SQLite if needed. |
-| libmpv licence (GPL build from shinchiro) constrains the project licence | Decide the licence before 1.0 (SRS open point 3). |
+| Bundled libraries must stay compatible with the project's GPL-3.0-or-later licence | Check each new dependency's licence in review. |
 | Unsigned Windows binaries trigger SmartScreen warnings | Document it for 1.0; signing is a "could" item. |
 
 ## 10. Delivery plan

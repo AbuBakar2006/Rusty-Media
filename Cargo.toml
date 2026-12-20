@@ -3,6 +3,7 @@ name = "rusty-media"
 version = "0.2.0"
 edition = "2021"
 description = "A fast media player for Windows and Android"
+license = "GPL-3.0-or-later"
 repository = "https://github.com/AbuBakar2006/Rusty-Media"
 
 [dependencies]
