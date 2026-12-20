@@ -231,6 +231,7 @@ A release is accepted when every **M** requirement for that release has a passin
 
 ## 7. Open points
 
-1. Confirm v1 scope and priorities in section 3, especially anything to add or cut.
-2. Android minimum version and ABIs.
-3. Code signing for Windows.
+Scope confirmed by the owner on 2026-12-20: Windows 1.0 first, then Android 2.0, as in section 3.
+
+1. Android minimum version and ABIs.
+2. Code signing for Windows.
