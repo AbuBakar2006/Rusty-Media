@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Version | 0.1 (draft) |
+| Version | 0.2 (draft, with v0.2.0 test findings) |
 | Date | 2026-12-20 |
 | Baseline | v0.2.0 |
 | Requirements | [SRS](SRS.md) (IDs such as PB-1 refer to it) |
@@ -60,8 +60,19 @@ v0.2.0 is two files of Rust (`main.rs`, `video.rs`) and three Slint files. The r
 | `Mpv` leaked as `&'static` in `main` | Same ownership model, wrapped in `player::Player` that exposes typed methods (`load`, `seek`, `set_volume`, `tracks`, ...). |
 | 250 ms timer polling five properties | mpv property observers (`observe_property` on `time-pos`, `duration`, `pause`, `mute`, `volume`, `track-list`, `media-title`, `eof-reached`) drained by an event thread, forwarded to the UI thread. Removes the `shortcut:` comment in `main.rs`. |
 | One `AppWindow` with start screen and control panel | `AppWindow` hosts a navigation rail and swaps screens (section 5). Player panel becomes its own component. |
+| `loadfile` and the 250 ms property reads called synchronously on the UI thread | All mpv commands go through a player thread or `command_async`; the UI thread only calls `mpv_render_*`. This is the fix for the freeze in section 3.1. |
 | Errors printed to stderr | Errors reach the UI as a snackbar (PB-12) and are logged to a file. |
 | `image-fit: fill` on the video image | Unchanged: mpv already letterboxes inside the texture it renders at window size. |
+
+### 3.1 Why opening a second file freezes the app (finding F-1)
+
+Likely cause, to be confirmed with a reproduction before the fix lands: Slint draws on the UI thread, so the UI thread is also libmpv's render thread. v0.2.0 calls `mpv.command("loadfile", ..., "replace")` synchronously from that same thread in the `open_file` callback. Replacing a playing file makes mpv tear down and re-create its video output, and the core waits for the render thread to finish a frame while doing so. The render thread is blocked inside `mpv_command`, waiting for the core, so neither side moves. The mpv render API docs warn against making synchronous mpv calls from the render thread for this reason. The 250 ms timer's `get_property` calls on the UI thread carry the same risk. The `rfd` dialog also blocks the UI thread while it is open.
+
+Fix:
+
+1. The UI thread never makes synchronous mpv client calls. Commands go over a channel to a player thread (or use `mpv_command_async`), and state comes back through property observers (section 4.1).
+2. Use `rfd::AsyncFileDialog`, so the window keeps repainting while the dialog is open.
+3. Add a regression check to the manual test list: open five files in a row while each is playing.
 
 ## 4. Components
 
@@ -70,6 +81,8 @@ v0.2.0 is two files of Rust (`main.rs`, `video.rs`) and three Slint files. The r
 - Wraps `libmpv2::Mpv`. Init options as today (`vo=libmpv`, `keep-open=yes`, `hwdec=auto-safe`) plus `gapless-audio=weak` (PB-10), `sub-auto=fuzzy` (SB-1), `audio-display=no` (we draw our own cover view, LB-6), and `input-default-bindings=no`.
 - Event thread: loops on `wait_event`, converts `PropertyChange`, `EndFile` and `FileLoaded` into a `PlayerEvent` enum, sends it to the UI thread.
 - Queue advance: on `EndFile` with reason EOF, asks `queue` for the next item. Gapless needs mpv to know the next file early, so the queue mirrors the next item into mpv's internal playlist (`loadfile <next> append`) rather than loading on EOF.
+- Aspect ratio (PB-15): `video-aspect-override` set to `-1` (auto), `16:9`, `4:3` or `2.33`; Stretch sets `keepaspect=no`; Crop to fill sets `panscan=1.0`. Reset on `FileLoaded`.
+- Volume (PB-4): `add volume ±5` from Up/Down keys and from a `scroll-event` handler on the video area.
 - Resume (PB-7): on close or file change, store `(path hash, position)` in the database when duration is over 5 minutes and position is between 5 % and 95 %.
 
 ### 4.2 video
@@ -128,7 +141,16 @@ Current v0.2.0 screens, for reference:
 |---|---|
 | ![Start screen](images/start-screen.png) | ![Playing](images/playing.png) |
 
-### 5.2 Screens
+### 5.2 Edge-docked panels (UI-1)
+
+v0.2.0 floats the control panel 16 px above the bottom edge with a shadow (see "Playing" above). caelestia-shell instead attaches its drawers to the screen border: the panel touches the edge, only the corners facing the content are rounded (`Tokens.extra-large`), and where the panel meets the edge the corner curves outward (a concave "inverted" corner) so panel and border read as one shape. The production player does the same:
+
+- Player controls: full width, docked to the bottom edge, rounded top corners and concave corners at both ends. Hiding slides it down into the edge.
+- Queue and settings: docked to the right edge, rounded on the left, concave corners at top and bottom.
+- Concave corners are drawn as small `Path` elements filled with the panel colour, so they stay in sync with the panel's opacity and animation.
+- No drop shadow; the panel separates from the video by colour (`surface-container` at 92 %).
+
+### 5.3 Screens
 
 ```mermaid
 flowchart LR
@@ -143,22 +165,27 @@ flowchart LR
 - **Navigation rail** (Windows, left edge) with Library, Playlists, Settings and a now-playing button. Collapses to a bottom bar on Android.
 - **Start screen**: unchanged for a first run with no library folders; offers "Open file" and "Add music folder".
 - **Library**: tabs for Songs, Albums, Artists; album grid with cover thumbnails; search field at top. Lists use Slint `ListView` with virtualised models so 20,000 rows stay smooth.
-- **Player (video)**: today's floating panel, plus subtitle and audio track menus, speed, fullscreen and queue buttons. Panel and cursor hide after 3 s idle (PB-6) with a default-effects fade.
+- **Player (video)**: the control panel, plus subtitle and audio track menus, speed, aspect ratio, fullscreen, cinema mode, queue and settings buttons. Panel and cursor hide after 3 s idle (PB-6) by sliding down into the window edge.
+- **Seek overlay (PB-14)**: a pill in the centre third of the video, on the side of the jump ("+10 s" on the right, "−10 s" on the left), surface-container-high at 90 % opacity. Repeated presses within 1 s add to the shown total; it fades with the default-effects curve. The same pill shows volume and aspect ratio changes.
+- **Fullscreen and cinema mode (PB-5, PB-16)**: fullscreen uses Slint's `Window::set_fullscreen(true)`, which removes the title bar and border (v0.2.0 has no fullscreen, so maximising the window still showed the title bar). Cinema mode is fullscreen plus a flag that keeps the panel, overlays and cursor hidden until the pointer moves or a key is pressed.
 - **Player (music)**: cover art large on the left, title, artist, album on the right, same transport panel below; background tinted from the surface container colours.
 - **Queue sheet**: side sheet sliding in from the right, drag to reorder.
 - **Playlists**: list of playlists; detail view reuses the Songs list.
 - **Settings**: grouped list (Library, Playback, Subtitles, Appearance, About).
 - **Snackbar**: bottom-centre, surface-container-highest, for errors and confirmations.
 
-### 5.3 Input
+### 5.4 Input
 
 | Action | Keyboard | Mouse | Touch (Android) |
 |---|---|---|---|
 | Play / pause | Space, K | Click video | Tap centre button |
 | Seek ±5 s / ±10 s | ← → / J L | Seek bar | Double-tap left or right |
-| Volume | ↑ ↓ | Wheel over video | Swipe right side |
+| Volume | ↑ ↓ (5 %) | Wheel over video | Swipe right side |
 | Mute | M | Volume icon | |
 | Fullscreen | F, Esc to leave | Double-click | Rotate |
+| Cinema mode | T | Button in panel | |
+| Aspect ratio | A | Button in panel | Button |
+| Settings | Ctrl+, | Button / rail | Bottom bar |
 | Next / previous | N / P, media keys | Buttons | Buttons, notification |
 | Subtitles cycle | C | Track menu | Track menu |
 
@@ -198,8 +225,8 @@ The UI thread has its own read connection to SQLite; WAL mode lets the worker wr
 
 ## 10. Delivery plan
 
-1. **Foundation**: split `main.rs` into modules, mpv property observers, error snackbar, settings file.
-2. **Player polish**: fullscreen, auto-hide, subtitles, track menus, resume, speed.
+1. **Foundation**: fix the open-file freeze (section 3.1), split `main.rs` into modules, mpv property observers, error snackbar, settings file and settings panel.
+2. **Player polish**: edge-docked panels, fullscreen and cinema mode, auto-hide, seek overlay, aspect ratio, keyboard and wheel volume, video queue panel, subtitles, track menus, resume, speed.
 3. **Library**: SQLite, scanner, Songs/Albums/Artists, search, music now-playing view.
 4. **Queue and playlists**, gapless, M3U.
 5. **Windows integration**: SMTC, single instance, installer, file associations. Release **1.0**.

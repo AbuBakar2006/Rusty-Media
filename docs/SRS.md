@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Version | 0.1 (draft) |
+| Version | 0.2 (draft, with v0.2.0 test findings) |
 | Date | 2026-12-20 |
 | Baseline | v0.2.0 |
 | Status | Draft for review. Items marked **[OPEN]** need a decision before production work starts. |
@@ -69,7 +69,18 @@ What v0.2.0 already does, and what the requirements below build on:
 
 Known gaps in v0.2.0 that production must close: no fullscreen, no auto-hide of controls, no music view (audio files show an empty video area), no subtitles UI, no playlists or queue, no settings, no installer or file associations, and the control panel is always visible over the video.
 
-**[OPEN] Findings from v0.2.0 testing** are to be added here by the owner.
+### 2.2.1 Findings from v0.2.0 testing (owner, 2026-12-20)
+
+| # | Finding | Requirement |
+|---|---|---|
+| F-1 | Opening a new video while one is playing makes the app stop responding. | PB-13 |
+| F-2 | No playlist to manage the videos that are playing. | PL-1, PL-3, PL-6 |
+| F-3 | Back and forward buttons don't show how many seconds the video moved. | PB-14 |
+| F-4 | Fullscreen still shows the title bar; there is no cinema mode. | PB-5, PB-16 |
+| F-5 | No settings panel. | ST-1 |
+| F-6 | No aspect ratio button. | PB-15 |
+| F-7 | Volume doesn't change from the keyboard or the mouse wheel. | PB-4 |
+| F-8 | The controls float above the video instead of joining the window edges the way caelestia-shell's panels do. | UI-1 |
 
 ### 2.3 Users
 
@@ -108,8 +119,8 @@ Priority: **M** must have for the release, **S** should have, **C** could have.
 | PB-1 | Open a file via dialog, drag-and-drop onto the window, command-line argument, or Windows "Open with". | M |
 | PB-2 | Play every format libmpv supports; at minimum MP4, MKV, WebM, AVI, MOV, MP3, FLAC, OGG/Opus, M4A/AAC, WAV. | M |
 | PB-3 | Play, pause, stop, seek by drag or click, seek ±5 s (keys) and ±10 s (buttons). | M |
-| PB-4 | Volume 0–100 % and mute; volume persists between runs. | M |
-| PB-5 | Fullscreen toggle (F, double-click on video, Esc to leave). | M |
+| PB-4 | Volume 0–100 % and mute, from the slider, Up/Down arrow keys (5 % steps) and the mouse wheel over the video; volume persists between runs. | M |
+| PB-5 | True fullscreen with no title bar or window border, toggled by F, double-click on the video or a button; Esc leaves. | M |
 | PB-6 | Controls auto-hide after 3 s without pointer movement while video plays, and reappear on movement or key press. The cursor hides with them. | M |
 | PB-7 | Resume a video from its last position when it is reopened (videos longer than 5 minutes). | S |
 | PB-8 | Playback speed 0.25×–4×. | S |
@@ -117,6 +128,10 @@ Priority: **M** must have for the release, **S** should have, **C** could have.
 | PB-10 | Gapless playback between consecutive music tracks. | S |
 | PB-11 | Frame step and screenshot. | C |
 | PB-12 | Clear error message when a file cannot be opened, instead of a silent failure. | M |
+| PB-13 | Opening a file while another plays switches to it without the UI freezing; the window keeps responding while the file dialog is open and while the new file loads. | M |
+| PB-14 | Every seek from buttons or keys shows a short overlay with the jump ("+10 s", "−5 s"); repeated presses add up ("+30 s") and the overlay fades after about 1 s. | M |
+| PB-15 | Aspect ratio button cycling Auto, 16:9, 4:3, 21:9, Stretch and Crop to fill; the choice shows briefly as an overlay and resets for the next file. | M |
+| PB-16 | Cinema mode: fullscreen with only the video visible, controls, overlays and cursor hidden until the pointer moves or a key is pressed. | M |
 
 ### 3.2 Subtitles (Windows v1)
 
@@ -149,7 +164,7 @@ Priority: **M** must have for the release, **S** should have, **C** could have.
 | PL-3 | Add to queue, play next, remove from queue, reorder by drag. | M |
 | PL-4 | Create, rename, delete playlists; add and remove tracks; reorder. | M |
 | PL-5 | Import and export M3U/M3U8 playlists. | S |
-| PL-6 | Videos can be queued as well as music. | S |
+| PL-6 | Videos can be queued as well as music, with a "now playing" list beside the player to see, reorder and remove what plays next. | M |
 
 ### 3.5 Windows integration (Windows v1)
 
@@ -166,11 +181,17 @@ Priority: **M** must have for the release, **S** should have, **C** could have.
 
 | ID | Requirement | Pri |
 |---|---|---|
-| ST-1 | Settings screen: library folders, default volume, resume on/off, subtitle language preference and size, hardware decoding on/off. | M |
+| ST-1 | Settings panel reachable from the player and the navigation rail: library folders, default volume, seek step sizes, resume on/off, subtitle language preference and size, hardware decoding on/off, default aspect ratio. | M |
 | ST-2 | Settings persist in a per-user config file and survive upgrades. | M |
 | ST-3 | Light scheme and dynamic accent colour following caelestia's scheme options. | C |
 
-### 3.7 Android (release 2.0)
+### 3.7 Layout and look
+
+| ID | Requirement | Pri |
+|---|---|---|
+| UI-1 | Panels (player controls, queue, settings) attach to a window edge the way caelestia-shell's drawers attach to the screen edge: no gap or margin, rounded only on the side facing the content, with concave corners where they meet the edge. They slide out from that edge when shown. | M |
+
+### 3.8 Android (release 2.0)
 
 | ID | Requirement | Pri |
 |---|---|---|
@@ -210,8 +231,7 @@ A release is accepted when every **M** requirement for that release has a passin
 
 ## 7. Open points
 
-1. Findings from v0.2.0 testing (section 2.2).
-2. Confirm v1 scope and priorities in section 3, especially anything to add or cut.
-3. Project licence, which also decides the libmpv build (GPL or LGPL).
-4. Android minimum version and ABIs.
-5. Code signing for Windows.
+1. Confirm v1 scope and priorities in section 3, especially anything to add or cut.
+2. Project licence, which also decides the libmpv build (GPL or LGPL).
+3. Android minimum version and ABIs.
+4. Code signing for Windows.
