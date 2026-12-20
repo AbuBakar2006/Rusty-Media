@@ -171,7 +171,11 @@ Priority: **M** must have for the release, **S** should have, **C** could have.
 
 | ID | Requirement | Pri |
 |---|---|---|
-| WN-1 | Installer (per-user, no admin needed) that adds a Start menu entry and an uninstaller. A portable zip remains available. | M |
+| WN-1 | A setup file (`rusty-media-<version>-setup.exe`), like VLC's, installs the app into its own folder, `C:\Program Files\Rusty Media`, with all its files (executable, `libmpv-2.dll`, licence) kept together there. It asks for administrator rights once and installs for all users. | M |
+| WN-1a | Setup does the system integration: Start menu shortcut, optional desktop shortcut, file associations (WN-2), an entry in Windows "Installed apps" with version and publisher, and an uninstaller. It shows the licence and lets the user change the install folder. | M |
+| WN-1b | Running a newer setup upgrades in place and keeps settings, library and playlists. Uninstalling removes the program folder and shortcuts, and asks before deleting user data. | M |
+| WN-1c | User data (settings, library database, cover cache, logs) lives in `%APPDATA%\Rusty Media`, never in the program folder. | M |
+| WN-1d | A portable zip stays available for users who don't want to install. | C |
 | WN-2 | The installer registers Rusty Media for the supported video and audio formats (checked by default, can be unticked) so a double-click opens them in the app (PB-1); the app also appears in "Open with". Windows 10/11 may still ask the user to confirm the default app the first time. | M |
 | WN-3 | Media keys and the Windows media overlay (SMTC) show title and artwork and control playback. | M |
 | WN-4 | Single instance: double-clicking another file while the app runs plays it in the running window instead of opening a second one. | M |

@@ -203,7 +203,13 @@ The UI thread has its own read connection to SQLite; WAL mode lets the worker wr
 ## 7. Build, packaging and release
 
 - CI (existing): fmt, clippy `-D warnings`, tests on Ubuntu and Windows; Windows release build artifact.
-- Windows installer: Inno Setup **[PROPOSED]** script in `packaging/windows/`, per-user install to `%LOCALAPPDATA%\Programs\Rusty Media`, optional file associations, built in the release workflow next to the existing zip.
+- Windows setup (WN-1 to WN-1d): Inno Setup **[PROPOSED]**, which produces a single `rusty-media-<version>-setup.exe`, script in `packaging/windows/rusty-media.iss`. CI installs it with `choco install innosetup` and runs `iscc` in `release.yml`, so each tagged release attaches the setup file next to the zip.
+  - Installs for all users to `{autopf}\Rusty Media` (`C:\Program Files\Rusty Media`), `PrivilegesRequired=admin`, folder can be changed on the wizard page.
+  - Program folder: `rusty-media.exe`, `libmpv-2.dll`, `LICENSE`, `README.md`, `unins000.exe`. Nothing the app writes goes here.
+  - Wizard: licence page, folder page, tasks page with "Create a desktop shortcut" (unticked) and "Associate media files" (ticked).
+  - File associations: a `RustyMedia.<ext>` ProgID per extension under `HKLM\Software\Classes` with `"<app>\rusty-media.exe" "%1"`, added to `OpenWithProgids` and the app's `Capabilities\FileAssociations` so it shows in Default Apps. Removed on uninstall.
+  - Stable `AppId` GUID so a newer setup upgrades in place; setup closes the running app first.
+  - Uninstall asks before deleting `%APPDATA%\Rusty Media`.
 - Android: new CI job building an arm64 APK, signed with a key held in GitHub secrets.
 - Versioning: SemVer; tag `vX.Y.Z` must match `Cargo.toml` (already enforced by `release.yml`).
 
